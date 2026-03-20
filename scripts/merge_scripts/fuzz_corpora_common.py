@@ -55,18 +55,16 @@ def upload_directory_to_gcs(local_directory: str, fuzzer_name: str,
     if not os.path.exists(gsutil_path):
         raise RuntimeError(f'Unable to find gsutil.py at {gsutil_path}')
 
+    # gcloud storage migration: The gsutil top-level flag -o is not supported.
+    # The -m flag is not needed as gcloud storage cp is parallel by default.
     cmd = [
-        sys.executable,
-        '-u',  # Unbuffered output.
-        gsutil_path,
-        '-m',  # Multithreaded.
-        '-o',  # Parallel upload.
-        'GSUtil:parallel_composite_upload_threshold=50M',
+        'gcloud',
+        'storage',
         'cp',
-        '-r',  # Recursive.
+        '--recursive',  # Recursive.
     ]
     if not clobber:
-        cmd.append('-n')
+        cmd.append('--no-clobber')
     cmd.extend([
         os.path.join(local_directory, '*'),
         f'gs://{BUCKET}/{BUCKET_DIRECTORY}/{fuzzer_name}',
